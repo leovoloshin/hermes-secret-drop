@@ -2,16 +2,16 @@
 
 **For LBS to review and run as root, once. The vault owner does not run it.**
 
-Source commit: `a0c50273d7ba52bdc12301fc5b49e9394ac1b85f` (pushed).
-Private, git-ignored archive: `/home/leo/lbs-secret-vault/work/live-probe-p0-go-live/release-a0c5027.tar` (0600 leo, parent 0700).
-SHA-256: `7799bd00eb15ad00619a24d1067980c92e49f0ffb7fe48019400a69ec28a8707`.
+Source commit: `b485e4cdb042d9ca5edaa7a76b19f48c4bb5954b` (pushed; includes 579ac10 + 837ed1b Rubric names and the app-install waits).
+Private, git-ignored archive: `/home/leo/lbs-secret-vault/work/live-probe-p0-go-live/release-b485e4c.tar` (0600 leo, parent 0700).
+SHA-256: `f7aff1db196b29d3aa8003dcca670fa61f2a30c15f05374da8d727deeb4de908`.
 
 Reproduce as leo before running (fresh bare clone, pinned settings; must print the digest above):
 
 ```sh
 repro=$(mktemp -d /home/leo/lbs-secret-vault/work/live-probe-p0-go-live/independent.XXXXXX)
 git -c core.hooksPath=/dev/null clone --bare --no-hardlinks /home/leo/lbs-secret-vault "$repro/repro.git"
-git --git-dir="$repro/repro.git" -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null -c tar.umask=0002 archive --format=tar --output="$repro/release.tar" a0c50273d7ba52bdc12301fc5b49e9394ac1b85f lbs_vault plugin scripts/install.sh scripts/uninstall.sh scripts/pair-device.sh systemd
+git --git-dir="$repro/repro.git" -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null -c tar.umask=0002 archive --format=tar --output="$repro/release.tar" b485e4cdb042d9ca5edaa7a76b19f48c4bb5954b lbs_vault plugin scripts/install.sh scripts/uninstall.sh scripts/pair-device.sh systemd
 sha256sum "$repro/release.tar"
 ```
 
@@ -24,17 +24,17 @@ What it does, in order (same verified-archive pattern as the reviewed kinds upda
 
 No token, header or config content is printed. The proof `work/live-probe-p0-go-live/root-p0.json` (0600 leo, metadata only) is created exclusively, so it blocks a blind rerun. If the outcome is failed or uncertain, **do not rerun**: report the error code and stage, and keep the private root log.
 
-After `LBS-VAULT-P0-ROOT-COMPLETE`, as leo: `scripts/deliver-device-token.sh rubric-iphone` (waits for lbm to see the phone) and `scripts/deliver-device-token.sh rubric-mac`.
+After `LBS-VAULT-P0-ROOT-COMPLETE`, as leo: `scripts/deliver-device-token.sh rubric-iphone` and `scripts/deliver-device-token.sh rubric-mac`. The device names are unchanged; each delivery targets the new app IDs and waits until that app is installed. For `rubric-iphone`, that means lbm can see the phone and `ai.leobrain.rubric.ios` is installed; the token is then copied to `Documents/rubric/lbs_vault_token`. For `rubric-mac`, `ai.leobrain.rubric` must be in `/Applications` or `~/Applications` and its `~/Library/Application Support/Rubric/tdata` folder must exist. Each run waits up to 24 hours and keeps the staged token if it times out.
 
 ```sh
 /usr/bin/python3 -I -B - <<'PY'
 import hashlib, io, json, os, pwd, signal, stat, subprocess, sys, tarfile, tempfile
 from pathlib import Path, PurePosixPath
 
-COMMIT = 'a0c50273d7ba52bdc12301fc5b49e9394ac1b85f'
-DIGEST = '7799bd00eb15ad00619a24d1067980c92e49f0ffb7fe48019400a69ec28a8707'
+COMMIT = 'b485e4cdb042d9ca5edaa7a76b19f48c4bb5954b'
+DIGEST = 'f7aff1db196b29d3aa8003dcca670fa61f2a30c15f05374da8d727deeb4de908'
 HANDOFF = Path('/home/leo/lbs-secret-vault/work/live-probe-p0-go-live')
-ARCHIVE = 'release-a0c5027.tar'
+ARCHIVE = 'release-b485e4c.tar'
 BASE = Path('/root/.hermes/lbs-vault')
 PAIR = ('rubric-iphone', 'rubric-mac')
 ENV = {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin', 'HOME':'/root', 'LC_ALL':'C'}
