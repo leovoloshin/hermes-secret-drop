@@ -25,7 +25,8 @@ case $DEVICE in rubric-iphone|rubric-mac) ;; *) die "unknown device $DEVICE" ;; 
 
 LBM=${LBS_PAIR_LBM:-lbm}
 IPHONE_UDID=${LBS_PAIR_IPHONE_UDID:-00008150-001679D60269401C}
-BUNDLE=ai.leobrain.rubric.ios
+BUNDLE=ai.leobrain.rubric.ios          # iPhone Rubric (rubric-iphone)
+MAC_BUNDLE=ai.leobrain.rubric          # Mac Rubric (rubric-mac)
 URL=https://spark-dd6e.tail4b7569.ts.net/lbs-vault/requests/$(printf 'A%.0s' {1..43})
 POLL_S=${LBS_PAIR_POLL_S:-60}
 MAX_POLLS=${LBS_PAIR_MAX_POLLS:-1440}   # 24h at 60s
@@ -65,8 +66,23 @@ authorized_probe() {
 authorized_probe || die "vault did not accept the bearer (want 404 not_found from LBSVault); not delivering"
 
 if [[ $DEVICE == rubric-iphone ]]; then
-	phone_ready() {
-		"${SSH[@]}" "$LBM" "xcrun devicectl list devices 2>/dev/null | grep -F '$IPHONE_UDID' | grep -qv unavailable" 2>/dev/null
+	phone_ready() {   # phone connected AND Rubric (ai.leobrain.rubric.ios) installed on it
+		"${SSH[@]}" "$LBM" bash -s -- "$IPHONE_UDID" "$BUNDLE" <<'REMOTE' 2>/dev/null
+set -uo pipefail
+xcrun devicectl list devices 2>/dev/null | grep -F "$1" | grep -qv unavailable || exit 1
+j=$(mktemp); trap 'rm -f "$j"' EXIT
+xcrun devicectl device info apps --device "$1" --bundle-id "$2" --json-output "$j" >/dev/null 2>&1 || exit 2
+/usr/bin/python3 - "$j" "$2" <<'PY'
+import json, sys
+try:
+    doc = json.load(open(sys.argv[1]))
+    apps = doc["result"]["apps"]
+    ok = doc["info"]["outcome"] == "success" and any(a.get("bundleIdentifier") == sys.argv[2] for a in apps)
+except Exception:
+    sys.exit(2)
+sys.exit(0 if ok else 1)
+PY
+REMOTE
 	}
 	handoff_present() {   # exit 0 present, 1 absent (listing succeeded), anything else unknown
 		"${SSH[@]}" "$LBM" bash -s -- "$IPHONE_UDID" "$BUNDLE" <<'REMOTE'
@@ -107,7 +123,7 @@ REMOTE
 	for ((i = 0; ; i++)); do
 		phone_ready && break
 		((i < MAX_POLLS)) || die "phone not seen by $LBM within the polling window; staged token kept"
-		((i % 30)) || echo "waiting for $LBM to see the iPhone"
+		((i % 30)) || echo "waiting for $LBM to see the iPhone with $BUNDLE installed"
 		sleep "$POLL_S"
 	done
 	echo "iPhone available; copying handoff into $BUNDLE Documents/rubric"
@@ -121,6 +137,23 @@ REMOTE
 	echo "copied; lbm temp copy removed"
 	handoff_present || die "handoff not visible on the phone right after copy; staged token kept, investigate"
 else
+	mac_app_ready() {   # Rubric (ai.leobrain.rubric) installed AND its data folder exists (first launch done)
+		"${SSH[@]}" "$LBM" bash -s -- "$MAC_BUNDLE" <<'REMOTE' 2>/dev/null
+set -uo pipefail
+[[ -d "$HOME/Library/Application Support/Rubric/tdata" ]] || exit 1
+for app in /Applications/*.app "$HOME"/Applications/*.app; do
+	[[ -f $app/Contents/Info.plist ]] || continue
+	[[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist" 2>/dev/null) == "$1" ]] && exit 0
+done
+exit 1
+REMOTE
+	}
+	for ((i = 0; ; i++)); do
+		mac_app_ready && break
+		((i < MAX_POLLS)) || die "$MAC_BUNDLE not installed/launched on $LBM within the polling window; staged token kept"
+		((i % 30)) || echo "waiting for $MAC_BUNDLE on $LBM (installed and launched once)"
+		sleep "$POLL_S"
+	done
 	echo "copying handoff into Rubric tdata on $LBM"
 	"${SSH[@]}" "$LBM" "bash -c '
 		set -euo pipefail; umask 077; set -o noclobber

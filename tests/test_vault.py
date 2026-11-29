@@ -1855,6 +1855,29 @@ def test_agent_socket_rejects_malformed_origin(vault):
 
 # --------------------------------------------------------------------------- pairing delivery
 
+def _script_python_block(marker):
+    script = (ROOT / "scripts" / "deliver-device-token.sh").read_text()
+    blocks = [b.split("\nPY\n", 1)[0] for b in script.split("<<'PY'\n")[1:]]
+    [block] = [b for b in blocks if marker in b]
+    return block
+
+
+@pytest.mark.parametrize("doc,rc", [
+    ('{"info":{"outcome":"success"},"result":{"apps":[{"bundleIdentifier":"ai.leobrain.rubric.ios"}]}}', 0),
+    ('{"info":{"outcome":"success"},"result":{"apps":[]}}', 1),
+    ('{"info":{"outcome":"success"},"result":{"apps":[{"bundleIdentifier":"ai.leobrain.tglens.codex"}]}}', 1),
+    ('{"info":{"outcome":"success"},"result":{}}', 2),
+    ('{"info":{"outcome":"succ', 2),
+])
+def test_delivery_waits_for_the_rubric_ios_app(tmp_path, doc, rc):
+    # Delivery to the phone starts only once the new Rubric bundle is installed (0); not yet (1); unknown (2).
+    listing = tmp_path / "apps.json"
+    listing.write_text(doc)
+    result = subprocess.run([sys.executable, "-c", _script_python_block("bundleIdentifier"), str(listing),
+                             "ai.leobrain.rubric.ios"], capture_output=True)
+    assert result.returncode == rc
+
+
 @pytest.mark.parametrize("doc,rc", [
     ('{"info":{"outcome":"success"},"result":{"files":[{"name":"lbs_vault_token"}]}}', 0),
     ('{"info":{"outcome":"success"},"result":{"files":[]}}', 1),
@@ -1866,8 +1889,7 @@ def test_agent_socket_rejects_malformed_origin(vault):
 ])
 def test_delivery_listing_parser_reports_absent_only_on_valid_listing(tmp_path, doc, rc):
     # Exit 1 makes deliver-device-token.sh shred the staged token: only a valid empty listing may yield it.
-    script = (ROOT / "scripts" / "deliver-device-token.sh").read_text()
-    parser = script.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+    parser = _script_python_block("lbs_vault_token")
     listing = tmp_path / "listing.json"
     listing.write_text(doc)
     assert subprocess.run([sys.executable, "-c", parser, str(listing)], capture_output=True).returncode == rc
