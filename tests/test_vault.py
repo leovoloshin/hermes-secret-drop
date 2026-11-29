@@ -623,7 +623,7 @@ def test_request_save_flow_with_link_and_metadata_only_status(vault, kind, handl
     req = vault.request(handle, purpose, kind)
     assert set(req) == REQUEST_KEYS
     assert ID_RE.fullmatch(req["id"])
-    assert req["link"] == "tglens://vault?req=" + req["id"]
+    assert req["link"] == "rubric://vault?req=" + req["id"]
     assert req["kind"] == kind and req["handle"] == handle and req["purpose"] == purpose
     assert req["status"] == "pending" and req["expires_at"] - time.time() <= 600
     # Both the published (/lbs-vault prefixed) and Serve-stripped paths work.
@@ -901,7 +901,7 @@ def test_local_unix_http_request_creation(vault):
     for kind, handle in (("secret", HANDLE), ("login", LOGIN_HANDLE)):
         status, body = vault.local_http("POST", "/lbs-vault/requests", json.dumps(
             {"handle": handle, "purpose": PURPOSE, "kind": kind, "ttl_s": 120}).encode())
-        assert status == 200 and body["link"] == "tglens://vault?req=" + body["id"]
+        assert status == 200 and body["link"] == "rubric://vault?req=" + body["id"]
         assert set(body) == REQUEST_KEYS and body["kind"] == kind
         assert vault.call("GET", f"/requests/{body['id']}")[1] == {"handle": handle, "purpose": PURPOSE,
                                                                    "kind": kind, "status": "pending"}
@@ -1102,7 +1102,7 @@ def test_plugin_validates_before_calling(vault):
 def test_plugin_request_declares_kind_and_offers_give_it_here(vault, kind, handle):
     req = vault.tool(plugin.vault_request, {"handle": handle, "purpose": PURPOSE, "kind": kind})
     assert req["kind"] == kind and req["handle"] == handle and req["status"] == "pending"
-    assert req["link"] == "tglens://vault?req=" + req["id"]
+    assert req["link"] == "rubric://vault?req=" + req["id"]
     assert "Give it here" in req["next_step"] and req["link"] in req["next_step"]
     assert vault.tool(plugin.vault_status, {"id": req["id"]}) == {"handle": handle, "purpose": PURPOSE,
                                                                  "kind": kind, "status": "pending"}
@@ -1149,7 +1149,7 @@ def test_end_to_end_request_save_use_without_leaks(vault, capfd, caplog):
     caplog.set_level("DEBUG")
     # 1. LBS asks for the handle; the tool result is metadata plus the link.
     req = vault.tool(plugin.vault_request, {"handle": HANDLE, "purpose": PURPOSE, "kind": "secret", "ttl_s": 300})
-    assert req["link"] == "tglens://vault?req=" + req["id"] and "next_step" in req
+    assert req["link"] == "rubric://vault?req=" + req["id"] and "next_step" in req
     # 2. Rubric re-fetches metadata by id and posts the value straight to the vault.
     assert vault.call("GET", f"/lbs-vault/requests/{req['id']}", host=PUBLIC_HOST,
                       origin="https://" + PUBLIC_HOST)[1] == {"handle": HANDLE, "purpose": PURPOSE,

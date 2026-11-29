@@ -177,7 +177,7 @@ class Store:
             d["requests"][rid] = r
             self.persist(d, owner)
             self.audit(owner, handle, "request", "pending")
-            return dict(id=rid, link="tglens://vault?req="+rid,
+            return dict(id=rid, link="rubric://vault?req="+rid,
                         **{k: v for k, v in r.items() if k not in ("owner", "origin")})
 
     def _request(self, d, owner, rid):

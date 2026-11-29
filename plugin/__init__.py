@@ -258,7 +258,7 @@ _TOOLS = {
     "vault_request": (
         vault_request,
         "Ask Leo for a secret only when the current task needs one that is not stored: creates a short-lived, "
-        "single-use request declaring handle, purpose and kind, and returns a tglens://vault?req=<id> link. Send "
+        "single-use request declaring handle, purpose and kind, and returns a rubric://vault?req=<id> link. Send "
         "Leo one message with a plain sentence of what it is for and the single 'Give it here' action for that "
         "link; Rubric shows only the requested fields and posts them straight to the vault. kind 'secret' is one "
         "masked field (password, token or code); kind 'login' is username/email plus masked password. You never "
@@ -307,7 +307,7 @@ _PROMPT = (
     "secrets in advance. Call vault_list to see stored handles; only if the needed handle is missing, call "
     "vault_request with kind 'secret' (one field) or 'login' (username/email + password) and send Leo one "
     "message: a plain sentence saying what it is for plus the single 'Give it here' action for the returned "
-    "tglens://vault?req=... link. After he saves, the action reads 'Saved' and vault_status reports status "
+    "rubric://vault?req=... link. After he saves, the action reads 'Saved' and vault_status reports status "
     "'saved' for that handle. To use a secret, call vault_use with an approved template_id and its bound handle; the stored "
     "fields are supplied on protected stdin by a root broker and the secret is never returned by these tools "
     "(a login username is metadata and may appear). Root terminal/code tools can still read root files and are "

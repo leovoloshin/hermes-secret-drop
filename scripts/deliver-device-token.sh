@@ -2,7 +2,7 @@
 # Deliver a staged vault bearer to a native client over lbm. Run as leo, never root.
 #
 #   scripts/deliver-device-token.sh rubric-iphone   # Leo's iPhone, via devicectl when lbm sees it
-#   scripts/deliver-device-token.sh rubric-mac      # Rubric on lbm, TGLens tdata handoff
+#   scripts/deliver-device-token.sh rubric-mac      # Rubric on lbm, Rubric tdata handoff
 #
 # Input: ~/.lbs-vault-pair/<device>.token from `sudo scripts/pair-device.sh <device>`.
 # 1. One authorized metadata call over the served URL proves the bearer is live (404 for a
@@ -25,7 +25,7 @@ case $DEVICE in rubric-iphone|rubric-mac) ;; *) die "unknown device $DEVICE" ;; 
 
 LBM=${LBS_PAIR_LBM:-lbm}
 IPHONE_UDID=${LBS_PAIR_IPHONE_UDID:-00008150-001679D60269401C}
-BUNDLE=ai.leobrain.tglens.codex
+BUNDLE=ai.leobrain.rubric.ios
 URL=https://spark-dd6e.tail4b7569.ts.net/lbs-vault/requests/$(printf 'A%.0s' {1..43})
 POLL_S=${LBS_PAIR_POLL_S:-60}
 MAX_POLLS=${LBS_PAIR_MAX_POLLS:-1440}   # 24h at 60s
@@ -73,7 +73,7 @@ if [[ $DEVICE == rubric-iphone ]]; then
 set -uo pipefail
 j=$(mktemp); trap 'rm -f "$j"' EXIT
 xcrun devicectl device info files --device "$1" --domain-type appDataContainer \
-	--domain-identifier "$2" --subdirectory Documents/tglens --json-output "$j" >/dev/null 2>&1 || exit 2
+	--domain-identifier "$2" --subdirectory Documents/rubric --json-output "$j" >/dev/null 2>&1 || exit 2
 /usr/bin/python3 - "$j" <<'PY'
 import json, sys
 try:  # exit 1 ONLY for a validated listing without the file; anything odd is unknown (2)
@@ -110,25 +110,25 @@ REMOTE
 		((i % 30)) || echo "waiting for $LBM to see the iPhone"
 		sleep "$POLL_S"
 	done
-	echo "iPhone available; copying handoff into $BUNDLE Documents/tglens"
+	echo "iPhone available; copying handoff into $BUNDLE Documents/rubric"
 	"${SSH[@]}" "$LBM" "bash -c '
 		set -euo pipefail; umask 077
 		d=\$(mktemp -d); trap \"rm -P -f \$d/lbs_vault_token 2>/dev/null; rmdir \$d\" EXIT
 		cat > \$d/lbs_vault_token; chmod 600 \$d/lbs_vault_token
 		xcrun devicectl device copy to --device $IPHONE_UDID --source \$d/lbs_vault_token \
-			--destination Documents/tglens/lbs_vault_token --domain-type appDataContainer \
+			--destination Documents/rubric/lbs_vault_token --domain-type appDataContainer \
 			--domain-identifier $BUNDLE >/dev/null'" <"$TOKEN"
 	echo "copied; lbm temp copy removed"
 	handoff_present || die "handoff not visible on the phone right after copy; staged token kept, investigate"
 else
-	echo "copying handoff into TGLens tdata on $LBM"
+	echo "copying handoff into Rubric tdata on $LBM"
 	"${SSH[@]}" "$LBM" "bash -c '
 		set -euo pipefail; umask 077; set -o noclobber
-		f=\"\$HOME/Library/Application Support/TGLens/tdata/lbs_vault_token\"
+		f=\"\$HOME/Library/Application Support/Rubric/tdata/lbs_vault_token\"
 		cat > \"\$f\"; chmod 600 \"\$f\"'" <"$TOKEN"
 	echo "copied"
 	handoff_present() {
-		"${SSH[@]}" "$LBM" 'test -e "$HOME/Library/Application Support/TGLens/tdata/lbs_vault_token"'
+		"${SSH[@]}" "$LBM" 'test -e "$HOME/Library/Application Support/Rubric/tdata/lbs_vault_token"'
 		local rc=$?; ((rc == 255)) && return 2; return $rc
 	}
 	handoff_present || die "handoff not visible on $LBM right after copy; staged token kept, investigate"

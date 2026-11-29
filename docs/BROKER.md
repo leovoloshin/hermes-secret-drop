@@ -31,7 +31,7 @@ The plugin registers four tools in toolset `lbs_vault`:
 | Tool | Sends to agent socket | Returns |
 |---|---|---|
 | `vault_list` | `{"op":"list"}` | `{"secrets":[{handle,purpose,kind,username?,updated_at}], "templates":[{id,handle,kind,description,timeout_s}]}` (`username` only for `login` items; never a value) |
-| `vault_request` | `{"op":"request","handle","purpose","kind","ttl_s"?}` | `{id,kind,handle,purpose,expires_at,status,link,next_step}`; LBS sends Leo one message: a plain sentence of what it is for and the single `Give it here` action for `link` (`tglens://vault?req=<id>`) |
+| `vault_request` | `{"op":"request","handle","purpose","kind","ttl_s"?}` | `{id,kind,handle,purpose,expires_at,status,link,next_step}`; LBS sends Leo one message: a plain sentence of what it is for and the single `Give it here` action for `link` (`rubric://vault?req=<id>`) |
 | `vault_status` | `{"op":"status","id"}` | `{kind,handle,purpose,status}` |
 | `vault_use` | `{"op":"use","template_id","handle"}` | the broker result above |
 
