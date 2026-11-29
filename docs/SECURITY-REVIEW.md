@@ -96,3 +96,11 @@ The new `work/ROOT-STEPS.md` received focused read-only T1/T2-guidance review an
   - The device registry is compared in full: existing entries must be byte-equal, and new entries are checked for their exact keys and owner.
   - Only absent private directories are created, so an existing `/root/private` is never re-moded.
 - **Accepted:** the stage-directory check races with leo-uid processes. It is metadata-only, and leo is already trusted with these tokens.
+
+## LBS independent review of a0c5027..b485e4c: PASS (2026-11-29)
+
+LBS reviewed this delta itself because the reviewer subagent could not start ("No model selected"). Result: no high or medium findings.
+- **Rubric renames:** the `store.py` and plugin changes only rename the link string.
+- **`deliver-device-token.sh`:** the new remote blocks pass the UDID and bundle ID as positional arguments into quoted heredocs, so nothing is interpolated or injectable. The UDID is checked against a regex, and the bundle IDs are constants. The token travels on stdin only, written 0600 under umask 077. Unknown or malformed `devicectl` JSON exits 2, which means keep polling and keep the token.
+- **Root step:** the `P0-ROOT-STEP.md` pins match. LBS rebuilt the archive from a fresh bare clone and got `f7aff1db…de908`. No `root-p0.json` exists. 220 tests pass on a clean clone at `b485e4c`.
+- **Info, no change needed:** the root block sets `interrupted_requires_review` directly; it is not listed in `ERROR_CODES`. This is harmless.
